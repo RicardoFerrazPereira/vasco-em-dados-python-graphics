@@ -1,0 +1,46 @@
+
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Ambientes e configurações locais
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dados locais
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Saídas de gráficos
+output/*
+!output/png/.gitkeep
+!output/svg/.gitkeep
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Arquivos temporários
+*.tmp
+*.bak
