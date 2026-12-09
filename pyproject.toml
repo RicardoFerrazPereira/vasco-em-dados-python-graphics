@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vedviz"
+version = "0.1.0"
+description = "Biblioteca Python de visualização e análise estatística de futebol do projeto Vasco em Dados."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Vasco em Dados" }
+]
+
+dependencies = [
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "seaborn",
+    "pandera[pandas]"
+]
+
+[project.optional-dependencies]
+football = [
+    "scipy",
+    "mplsoccer",
+    "adjusttext"
+]
+
+dev = [
+    "pytest",
+    "ruff",
+    "jupyter"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
