@@ -105,3 +105,53 @@ def validate_g01_matches(dataframe):
 
     return G01_MATCH_SCHEMA.validate(dataframe)
 
+
+
+# ==========================================
+# VALIDAÇÃO DOS DADOS DO GRÁFICO G02
+# ==========================================
+
+G02_MATCH_SCHEMA = pa.DataFrameSchema(
+    {
+        "match_id": pa.Column(
+            int,
+            nullable=False,
+            unique=True,
+        ),
+        "vasco_manager": pa.Column(
+            str,
+            nullable=False,
+        ),
+        "status": pa.Column(
+            str,
+            nullable=False,
+        ),
+        "vasco_score": pa.Column(
+            int,
+            checks=pa.Check.ge(0),
+            nullable=False,
+        ),
+        "opponent_score": pa.Column(
+            int,
+            checks=pa.Check.ge(0),
+            nullable=False,
+        ),
+    },
+    strict=False,
+    coerce=True,
+)
+
+
+def validate_g02_matches(dataframe):
+    """
+    Valida os dados de placar utilizados no G02.
+
+    Verifica:
+    - Identificação única das partidas;
+    - Presença do treinador;
+    - Presença do status;
+    - Gols marcados e sofridos válidos.
+    """
+
+    return G02_MATCH_SCHEMA.validate(dataframe)
+
