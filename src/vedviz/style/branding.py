@@ -11,6 +11,10 @@ from pathlib import Path
 from matplotlib.offsetbox import AnnotationBbox, OffsetImage
 from PIL import Image
 
+import matplotlib as mpl
+
+from vedviz.style.fonts import get_title_font, get_body_font
+
 
 # CAMINHOS DA IDENTIDADE VISUAL
 
@@ -146,4 +150,67 @@ def add_figure_logo(
     logo_ax.set_axis_off()
 
     return logo_ax
+
+
+
+def add_chart_header(
+    fig,
+    title: str,
+    subtitle: str | None = None,
+    logo_type: str = "main",
+):
+    """
+    Cria um cabeçalho padronizado para os gráficos.
+
+    Args:
+        fig: figura Matplotlib.
+        title: título principal do gráfico.
+        subtitle: subtítulo opcional.
+        logo_type: 'main' para logotipo completo ou 'icon'.
+
+    Returns:
+        Eixo utilizado para exibir o logotipo.
+    """
+
+    if not title.strip():
+        raise ValueError("O título do gráfico não pode estar vazio.")
+
+    # RESERVA DO ESPAÇO DO CABEÇALHO
+    fig.subplots_adjust(top=0.78)
+
+    # CORES CONFORME O TEMA APLICADO
+    text_color = mpl.rcParams["text.color"]
+
+    # TÍTULO PRINCIPAL
+    fig.text(
+        0.04,
+        0.95,
+        title,
+        fontproperties=get_title_font(26),
+        color=text_color,
+        ha="left",
+        va="top",
+    )
+
+    # SUBTÍTULO
+    if subtitle:
+        fig.text(
+            0.04,
+            0.89,
+            subtitle,
+            fontproperties=get_body_font(9, "medium"),
+            color=text_color,
+            ha="left",
+            va="top",
+        )
+
+    # LOGOTIPO
+    logo_ax = add_figure_logo(
+        fig,
+        logo_type=logo_type,
+        position=(0.97, 0.96),
+    )
+
+    return logo_ax
+
 

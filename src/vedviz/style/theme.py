@@ -86,4 +86,4 @@ def apply_theme(theme: str = "dark") -> None:
     mpl.rcParams["figure.dpi"] = 120
     mpl.rcParams["savefig.dpi"] = 300
 
-    mpl.rcParams["savefig.bbox"] = "tight"
+    mpl.rcParams["savefig.bbox"] = None
