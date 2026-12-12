@@ -143,3 +143,78 @@ def prepare_coach_goal_performance(
 
     return summary
 
+
+def prepare_coach_xg_performance(dataframe: pd.DataFrame) -> pd.DataFrame:
+    """
+    Calcula o desempenho de xG e xGA por treinador.
+
+    Considera exclusivamente partidas finalizadas do
+    Campeonato Brasileiro Série A.
+
+    Indicadores:
+    - Jogos com dados válidos;
+    - xG médio por jogo;
+    - xGA médio por jogo;
+    - Diferença esperada (xG - xGA).
+    """
+
+    required_columns = [
+        "vasco_manager",
+        "tournament_name",
+        "status",
+        "vasco_expected_goals",
+        "opponent_expected_goals",
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in dataframe.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Colunas obrigatórias ausentes: {missing_columns}"
+        )
+
+    brazilian_matches = dataframe[
+        (dataframe["tournament_name"] == "Campeonato Brasileiro Série A")
+        & (dataframe["status"] == "finished")
+    ].copy()
+
+    if brazilian_matches.empty:
+        raise ValueError(
+            "Não existem partidas finalizadas do Brasileirão."
+        )
+
+    if brazilian_matches[
+        ["vasco_expected_goals", "opponent_expected_goals"]
+    ].isna().any().any():
+        raise ValueError(
+            "Existem valores ausentes de xG ou xGA."
+        )
+
+    summary = (
+        brazilian_matches
+        .groupby("vasco_manager")
+        .agg(
+            jogos=("vasco_expected_goals", "count"),
+            xg_total=("vasco_expected_goals", "sum"),
+            xga_total=("opponent_expected_goals", "sum"),
+            xg_por_jogo=("vasco_expected_goals", "mean"),
+            xga_por_jogo=("opponent_expected_goals", "mean"),
+        )
+        .reset_index()
+    )
+
+    summary = summary.rename(
+        columns={"vasco_manager": "treinador"}
+    )
+
+    summary["diferenca_esperada"] = (
+        summary["xg_por_jogo"] - summary["xga_por_jogo"]
+    )
+
+    return summary
+
+

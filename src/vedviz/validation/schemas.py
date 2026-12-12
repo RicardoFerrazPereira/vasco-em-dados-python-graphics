@@ -155,3 +155,91 @@ def validate_g02_matches(dataframe):
 
     return G02_MATCH_SCHEMA.validate(dataframe)
 
+
+G03_COMPETITION = "Campeonato Brasileiro Série A"
+
+
+G03_MATCH_SCHEMA = pa.DataFrameSchema(
+    {
+        "match_id": pa.Column(
+            int,
+            nullable=False,
+            unique=True,
+        ),
+        "vasco_manager": pa.Column(
+            str,
+            nullable=False,
+        ),
+        "tournament_name": pa.Column(
+            str,
+            checks=pa.Check.isin([G03_COMPETITION]),
+            nullable=False,
+        ),
+        "status": pa.Column(
+            str,
+            checks=pa.Check.isin(["finished"]),
+            nullable=False,
+        ),
+        "vasco_expected_goals": pa.Column(
+            float,
+            checks=pa.Check.ge(0),
+            nullable=False,
+        ),
+        "opponent_expected_goals": pa.Column(
+            float,
+            checks=pa.Check.ge(0),
+            nullable=False,
+        ),
+    },
+    strict=False,
+    coerce=True,
+)
+
+
+def validate_g03_matches(dataframe):
+    """
+    Valida os dados utilizados no G03.
+
+    Considera exclusivamente partidas finalizadas do
+    Campeonato Brasileiro Série A.
+
+    Verifica:
+    - Identificação única das partidas;
+    - Presença do treinador;
+    - Competição correta;
+    - Partidas finalizadas;
+    - Valores válidos de xG e xGA.
+    """
+
+    required_columns = [
+        "match_id",
+        "vasco_manager",
+        "tournament_name",
+        "status",
+        "vasco_expected_goals",
+        "opponent_expected_goals",
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in dataframe.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Colunas obrigatórias ausentes: {missing_columns}"
+        )
+
+    brazilian_matches = dataframe[
+        (dataframe["tournament_name"] == G03_COMPETITION)
+        & (dataframe["status"] == "finished")
+    ].copy()
+
+    if brazilian_matches.empty:
+        raise ValueError(
+            "Não existem partidas finalizadas do Brasileirão."
+        )
+
+    return G03_MATCH_SCHEMA.validate(brazilian_matches)
+
