@@ -218,3 +218,59 @@ def prepare_coach_xg_performance(dataframe: pd.DataFrame) -> pd.DataFrame:
     return summary
 
 
+def prepare_coach_defensive_consistency(dataframe):
+    required_columns = [
+        "vasco_manager",
+        "opponent_score",
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in dataframe.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Colunas obrigatórias ausentes: {missing_columns}"
+        )
+
+    if dataframe[required_columns].isna().any().any():
+        raise ValueError(
+            "Existem valores ausentes nas colunas necessárias."
+        )
+
+    if (dataframe["opponent_score"] < 0).any():
+        raise ValueError("Gols sofridos não podem ser negativos.")
+
+    resultado = (
+        dataframe
+        .groupby("vasco_manager")
+        .agg(
+            games=("opponent_score", "size"),
+            clean_sheets=(
+                "opponent_score",
+                lambda valores: (valores == 0).sum(),
+            ),
+            games_conceding_2plus=(
+                "opponent_score",
+                lambda valores: (valores >= 2).sum(),
+            ),
+        )
+        .reset_index()
+    )
+
+    resultado["clean_sheet_pct"] = (
+        resultado["clean_sheets"]
+        / resultado["games"]
+        * 100
+    )
+
+    resultado["conceding_2plus_pct"] = (
+        resultado["games_conceding_2plus"]
+        / resultado["games"]
+        * 100
+    )
+
+    return resultado
+

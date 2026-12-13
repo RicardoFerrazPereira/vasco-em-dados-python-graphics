@@ -243,3 +243,73 @@ def validate_g03_matches(dataframe):
 
     return G03_MATCH_SCHEMA.validate(brazilian_matches)
 
+
+
+G04_MATCH_SCHEMA = pa.DataFrameSchema(
+    {
+        "match_id": pa.Column(
+            int,
+            nullable=False,
+            unique=True,
+        ),
+        "vasco_manager": pa.Column(
+            str,
+            nullable=False,
+        ),
+        "status": pa.Column(
+            str,
+            checks=pa.Check.isin(["finished"]),
+            nullable=False,
+        ),
+        "opponent_score": pa.Column(
+            int,
+            checks=pa.Check.ge(0),
+            nullable=False,
+        ),
+    },
+    strict=False,
+    coerce=True,
+)
+
+
+def validate_g04_matches(dataframe):
+    """
+    Valida os dados utilizados no G04.
+
+    Verifica:
+    - Identificação única das partidas;
+    - Presença do treinador;
+    - Partidas finalizadas;
+    - Gols sofridos válidos.
+    """
+
+    required_columns = [
+        "match_id",
+        "vasco_manager",
+        "status",
+        "opponent_score",
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in dataframe.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Colunas obrigatórias ausentes: {missing_columns}"
+        )
+
+    finished_matches = dataframe[
+        dataframe["status"] == "finished"
+    ].copy()
+
+    if finished_matches.empty:
+        raise ValueError(
+            "Não existem partidas finalizadas para análise."
+        )
+
+    return G04_MATCH_SCHEMA.validate(finished_matches)
+
+
