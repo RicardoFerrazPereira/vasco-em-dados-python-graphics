@@ -274,3 +274,82 @@ def prepare_coach_defensive_consistency(dataframe):
 
     return resultado
 
+
+def prepare_coach_brazilian_league_ppg_evolution(dataframe):
+    import pandas as pd
+
+    from vedviz.validation.schemas import (
+        G05B_MANAGERS,
+        validate_g05b_matches,
+    )
+
+    period_distribution = {
+        "Fernando Diniz": [11, 16, 6],
+        "Renato Gaúcho": [7, 3, 4],
+        "Pedro Emanuel": [5, 7, 8],
+    }
+
+    matches = validate_g05b_matches(dataframe)
+
+    results = []
+
+    for manager in G05B_MANAGERS:
+        manager_matches = (
+            matches[matches["vasco_manager"] == manager]
+            .sort_values(["match_date", "match_id"])
+            .reset_index(drop=True)
+        )
+
+        expected_games = sum(period_distribution[manager])
+
+        if len(manager_matches) != expected_games:
+            raise ValueError(
+                f"{manager}: esperado {expected_games} jogos, "
+                f"mas foram encontrados {len(manager_matches)}."
+            )
+
+        start_index = 0
+
+        for period_number, games_count in enumerate(
+            period_distribution[manager],
+            start=1,
+        ):
+            period_matches = manager_matches.iloc[
+                start_index:start_index + games_count
+            ].copy()
+
+            start_index += games_count
+
+            wins = (
+                period_matches["result_normal_time"] == "WIN"
+            ).sum()
+
+            draws = (
+                period_matches["result_normal_time"] == "DRAW"
+            ).sum()
+
+            losses = (
+                period_matches["result_normal_time"] == "LOSS"
+            ).sum()
+
+            points = (wins * 3) + draws
+            ppg = points / games_count
+
+            results.append(
+                {
+                    "manager": manager,
+                    "period": f"P{period_number}",
+                    "games": games_count,
+                    "wins": int(wins),
+                    "draws": int(draws),
+                    "losses": int(losses),
+                    "points": int(points),
+                    "ppg": ppg,
+                    "start_date": period_matches["match_date"].min(),
+                    "end_date": period_matches["match_date"].max(),
+                }
+            )
+
+    return pd.DataFrame(results)
+
+

@@ -313,3 +313,85 @@ def validate_g04_matches(dataframe):
     return G04_MATCH_SCHEMA.validate(finished_matches)
 
 
+
+G05B_COMPETITION = "Campeonato Brasileiro Série A"
+
+G05B_MANAGERS = [
+    "Fernando Diniz",
+    "Renato Gaúcho",
+    "Pedro Emanuel",
+]
+
+G05B_MATCH_SCHEMA = pa.DataFrameSchema(
+    {
+        "match_id": pa.Column(int, nullable=False, unique=True),
+        "match_date": pa.Column(object, nullable=False),
+        "vasco_manager": pa.Column(
+            str,
+            checks=pa.Check.isin(G05B_MANAGERS),
+            nullable=False,
+        ),
+        "tournament_name": pa.Column(
+            str,
+            checks=pa.Check.isin([G05B_COMPETITION]),
+            nullable=False,
+        ),
+        "status": pa.Column(
+            str,
+            checks=pa.Check.isin(["finished"]),
+            nullable=False,
+        ),
+        "result_normal_time": pa.Column(
+            str,
+            checks=pa.Check.isin(["WIN", "DRAW", "LOSS"]),
+            nullable=False,
+        ),
+    },
+    strict=False,
+    coerce=True,
+)
+
+
+def validate_g05b_matches(dataframe):
+    import pandas as pd
+
+    required_columns = [
+        "match_id",
+        "match_date",
+        "vasco_manager",
+        "tournament_name",
+        "status",
+        "result_normal_time",
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in dataframe.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Colunas obrigatórias ausentes: {missing_columns}"
+        )
+
+    brazilian_matches = dataframe[
+        (dataframe["tournament_name"] == G05B_COMPETITION)
+        & (dataframe["status"] == "finished")
+    ].copy()
+
+    if brazilian_matches.empty:
+        raise ValueError(
+            "Nenhuma partida finalizada do Campeonato Brasileiro foi encontrada."
+        )
+
+    brazilian_matches["match_date"] = pd.to_datetime(
+        brazilian_matches["match_date"],
+        errors="raise",
+    )
+
+    brazilian_matches = G05B_MATCH_SCHEMA.validate(
+        brazilian_matches
+    )
+
+    return brazilian_matches
