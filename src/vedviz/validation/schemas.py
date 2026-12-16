@@ -313,7 +313,6 @@ def validate_g04_matches(dataframe):
     return G04_MATCH_SCHEMA.validate(finished_matches)
 
 
-
 G05B_COMPETITION = "Campeonato Brasileiro Série A"
 
 G05B_MANAGERS = [
@@ -395,3 +394,226 @@ def validate_g05b_matches(dataframe):
     )
 
     return brazilian_matches
+
+
+
+# ==========================================
+# VALIDAÇÃO DOS DADOS DO GRÁFICO G08
+# ==========================================
+
+G08_COMPETITION = "Campeonato Brasileiro Série A"
+
+G08_MANAGERS = [
+    "Renato Gaúcho",
+    "Pedro Emanuel",
+]
+
+G08_SHARED_OPPONENTS = [
+    "Athletico",
+    "Atlético Mineiro",
+    "Botafogo",
+    "Corinthians",
+    "Coritiba",
+    "Cruzeiro",
+    "Flamengo",
+    "Fluminense",
+    "Grêmio",
+    "Internacional",
+    "Palmeiras",
+    "Red Bull Bragantino",
+    "Remo",
+    "São Paulo",
+]
+
+
+G08_MATCH_SCHEMA = pa.DataFrameSchema(
+    {
+        "match_id": pa.Column(
+            int,
+            nullable=False,
+            unique=True,
+        ),
+        "match_date": pa.Column(
+            object,
+            nullable=False,
+        ),
+        "vasco_manager": pa.Column(
+            str,
+            checks=pa.Check.isin(G08_MANAGERS),
+            nullable=False,
+        ),
+        "tournament_name": pa.Column(
+            str,
+            checks=pa.Check.isin([G08_COMPETITION]),
+            nullable=False,
+        ),
+        "status": pa.Column(
+            str,
+            checks=pa.Check.isin(["finished"]),
+            nullable=False,
+        ),
+        "opponent_team_name": pa.Column(
+            str,
+            checks=pa.Check.isin(G08_SHARED_OPPONENTS),
+            nullable=False,
+        ),
+        "result_normal_time": pa.Column(
+            str,
+            checks=pa.Check.isin(["WIN", "DRAW", "LOSS"]),
+            nullable=False,
+        ),
+        "vasco_score": pa.Column(
+            int,
+            checks=pa.Check.ge(0),
+            nullable=False,
+        ),
+        "opponent_score": pa.Column(
+            int,
+            checks=pa.Check.ge(0),
+            nullable=False,
+        ),
+        "vasco_side": pa.Column(
+            str,
+            checks=pa.Check.isin(["home", "away"]),
+            nullable=False,
+        ),
+    },
+    strict=False,
+    coerce=True,
+)
+
+
+def validate_g08_matches(dataframe):
+    """
+    Valida os confrontos utilizados no G08.
+
+    Considera Renato Gaúcho e Pedro Emanuel contra
+    os mesmos 14 adversários no Brasileirão.
+
+    Verifica:
+    - Competição e status;
+    - Treinadores selecionados;
+    - Os mesmos 14 adversários;
+    - Exatamente 14 partidas por treinador;
+    - Identificadores únicos;
+    - Resultados compatíveis com os placares;
+    - Mando de campo válido.
+    """
+
+    import pandas as pd
+
+    required_columns = [
+        "match_id",
+        "match_date",
+        "vasco_manager",
+        "tournament_name",
+        "status",
+        "opponent_team_name",
+        "result_normal_time",
+        "vasco_score",
+        "opponent_score",
+        "vasco_side",
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in dataframe.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Colunas obrigatórias ausentes: {missing_columns}"
+        )
+
+    matches = dataframe[
+        (dataframe["tournament_name"] == G08_COMPETITION)
+        & (dataframe["status"] == "finished")
+        & (dataframe["vasco_manager"].isin(G08_MANAGERS))
+        & (dataframe["opponent_team_name"].isin(G08_SHARED_OPPONENTS))
+    ].copy()
+
+    if matches.empty:
+        raise ValueError(
+            "Nenhum confronto válido foi encontrado para o G08."
+        )
+
+    matches["match_date"] = pd.to_datetime(
+        matches["match_date"],
+        errors="raise",
+    )
+
+    matches = G08_MATCH_SCHEMA.validate(matches)
+
+    for manager in G08_MANAGERS:
+        manager_matches = matches[
+            matches["vasco_manager"] == manager
+        ]
+
+        opponents = set(
+            manager_matches["opponent_team_name"]
+        )
+
+        if len(manager_matches) != 14:
+            raise ValueError(
+                f"{manager}: esperado 14 jogos, "
+                f"encontrados {len(manager_matches)}."
+            )
+
+        if len(opponents) != 14:
+            raise ValueError(
+                f"{manager}: existem adversários repetidos "
+                "ou ausentes."
+            )
+
+        if opponents != set(G08_SHARED_OPPONENTS):
+            raise ValueError(
+                f"{manager}: conjunto de adversários diferente."
+            )
+
+    for manager, manager_matches in matches.groupby("vasco_manager"):
+        if not manager_matches["match_id"].is_unique:
+            raise ValueError(
+                f"{manager}: existem partidas duplicadas."
+            )
+
+        score_win = (
+            manager_matches["vasco_score"]
+            > manager_matches["opponent_score"]
+        )
+
+        score_draw = (
+            manager_matches["vasco_score"]
+            == manager_matches["opponent_score"]
+        )
+
+        score_loss = (
+            manager_matches["vasco_score"]
+            < manager_matches["opponent_score"]
+        )
+
+        result = manager_matches["result_normal_time"]
+
+        valid_results = (
+            ((result == "WIN") & score_win)
+            | ((result == "DRAW") & score_draw)
+            | ((result == "LOSS") & score_loss)
+        )
+
+        if not valid_results.all():
+            raise ValueError(
+                f"{manager}: existem resultados incompatíveis "
+                "com os placares."
+            )
+
+        if (
+            manager_matches["vasco_side"]
+            .isna()
+            .any()
+        ):
+            raise ValueError(
+                f"{manager}: existem mandos de campo ausentes."
+            )
+
+    return matches.reset_index(drop=True)
+

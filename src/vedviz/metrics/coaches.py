@@ -353,3 +353,70 @@ def prepare_coach_brazilian_league_ppg_evolution(dataframe):
     return pd.DataFrame(results)
 
 
+
+def prepare_g08_same_opponents_comparison(
+    dataframe: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Calcula a comparação entre Renato Gaúcho e Pedro Emanuel
+    contra os mesmos 14 adversários no Campeonato Brasileiro.
+
+    Utiliza exclusivamente partidas finalizadas e resultados
+    do tempo normal.
+    """
+
+    from vedviz.validation.schemas import validate_g08_matches
+
+    matches = validate_g08_matches(dataframe)
+
+    results = []
+
+    for manager in ["Renato Gaúcho", "Pedro Emanuel"]:
+        manager_matches = matches[
+            matches["vasco_manager"] == manager
+        ].copy()
+
+        wins = (
+            manager_matches["result_normal_time"] == "WIN"
+        ).sum()
+
+        draws = (
+            manager_matches["result_normal_time"] == "DRAW"
+        ).sum()
+
+        losses = (
+            manager_matches["result_normal_time"] == "LOSS"
+        ).sum()
+
+        games = len(manager_matches)
+        points = (wins * 3) + draws
+
+        goals_for = manager_matches["vasco_score"].sum()
+        goals_against = manager_matches["opponent_score"].sum()
+
+        home_games = (
+            manager_matches["vasco_side"] == "home"
+        ).sum()
+
+        away_games = (
+            manager_matches["vasco_side"] == "away"
+        ).sum()
+
+        results.append(
+            {
+                "treinador": manager,
+                "jogos": int(games),
+                "vitorias": int(wins),
+                "empates": int(draws),
+                "derrotas": int(losses),
+                "pontos": int(points),
+                "pontos_por_jogo": points / games,
+                "gols_marcados": int(goals_for),
+                "gols_sofridos": int(goals_against),
+                "saldo_gols": int(goals_for - goals_against),
+                "jogos_casa": int(home_games),
+                "jogos_fora": int(away_games),
+            }
+        )
+
+    return pd.DataFrame(results)
