@@ -43,10 +43,10 @@ def plot_g02_coach_goals(
     if df.empty:
         raise ValueError("Não existem dados para gerar o gráfico.")
 
-    df = df.sort_values(
-        "treinador",
-        ascending=True,
-    )
+    # df = df.sort_values(
+    #     "treinador",
+    #     ascending=True,
+    # )
 
     treinadores = df["treinador"].tolist()
     gols_marcados = df["gols_marcados_por_jogo"].to_numpy()
@@ -68,7 +68,7 @@ def plot_g02_coach_goals(
         y + bar_height / 2,
         gols_marcados,
         height=bar_height,
-        color=GRAY,
+        color=RED,
         label="Gols marcados por jogo",
     )
 
