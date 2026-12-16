@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 from vedviz.charts.base import create_figure
 from vedviz.style.branding import add_chart_header
-from vedviz.style.colors import RED, GRAY
+from vedviz.style.colors import RED, WHITE
 
 
 def plot_g04_defensive_consistency(
@@ -49,9 +49,9 @@ def plot_g04_defensive_consistency(
         raise ValueError("Percentuais de gols sofridos inválidos.")
 
     ordem = [
+        "Pedro Emanuel",
         "Fernando Diniz",
         "Renato Gaúcho",
-        "Pedro Emanuel",
     ]
 
     df = dataframe.copy()
@@ -84,7 +84,7 @@ def plot_g04_defensive_consistency(
         [pos + bar_height / 2 for pos in y],
         conceding_2plus,
         height=bar_height,
-        color=GRAY,
+        color=WHITE,
         label="Jogos sofrendo 2+ gols",
     )
 
@@ -120,7 +120,7 @@ def plot_g04_defensive_consistency(
             va="center",
             ha="left",
             fontsize=9,
-            color=GRAY,
+            color=WHITE,
         )
 
     ax.set_ylim(len(df) - 0.5, -0.5)
